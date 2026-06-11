@@ -1,0 +1,176 @@
+@import url("https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Inter:wght@500;700;800&display=swap");
+
+:root {
+  --lipscomb-purple: #33145f;
+  --lipscomb-purple-deep: #24103f;
+  --lipscomb-gold: #f4b321;
+  --lipscomb-gold-soft: #ffe2a1;
+  --ink: #1b1722;
+  --paper: #fff9ee;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, Arial, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-shell,
+.bison-shell {
+  min-height: 100vh;
+}
+
+.home-shell {
+  background:
+    radial-gradient(circle at 82% 14%, rgba(244, 179, 33, 0.34), transparent 28%),
+    linear-gradient(135deg, var(--lipscomb-purple-deep), var(--lipscomb-purple) 54%, #4c2187);
+  color: white;
+}
+
+.home-link {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  justify-content: center;
+  min-height: 100vh;
+  padding: clamp(2rem, 7vw, 7rem);
+  position: relative;
+}
+
+.home-link::after {
+  background: var(--lipscomb-gold);
+  bottom: 0;
+  content: "";
+  height: 12px;
+  left: 0;
+  position: absolute;
+  width: 100%;
+}
+
+.campus-mark {
+  color: var(--lipscomb-gold);
+  font-family: "Libre Baskerville", Georgia, serif;
+  font-size: clamp(0.82rem, 1.6vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-family: "Libre Baskerville", Georgia, serif;
+  font-size: clamp(3rem, 9vw, 7.5rem);
+  letter-spacing: 0;
+  line-height: 0.95;
+  margin: 0;
+  max-width: 880px;
+}
+
+p {
+  font-size: clamp(1rem, 2vw, 1.28rem);
+  line-height: 1.65;
+  margin: 0;
+  max-width: 620px;
+}
+
+.click-cue,
+.back-link {
+  align-items: center;
+  background: var(--lipscomb-gold);
+  border: 2px solid var(--lipscomb-gold);
+  color: var(--lipscomb-purple-deep);
+  display: inline-flex;
+  font-weight: 800;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 120px;
+  padding: 0.8rem 1.25rem;
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.home-link:hover .click-cue,
+.back-link:hover {
+  background: var(--lipscomb-gold-soft);
+  transform: translateY(-2px);
+}
+
+.bison-shell {
+  align-items: center;
+  background:
+    linear-gradient(90deg, rgba(51, 20, 95, 0.08) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(51, 20, 95, 0.08) 1px, transparent 1px),
+    var(--paper);
+  background-size: 44px 44px;
+  display: flex;
+  padding: clamp(1.25rem, 4vw, 4rem);
+}
+
+.bison-panel {
+  align-items: center;
+  display: grid;
+  gap: clamp(2rem, 5vw, 5rem);
+  grid-template-columns: minmax(260px, 0.92fr) minmax(280px, 1fr);
+  margin: 0 auto;
+  max-width: 1120px;
+  width: 100%;
+}
+
+.bison-art {
+  align-items: center;
+  aspect-ratio: 1 / 1;
+  background: var(--lipscomb-purple);
+  border: 8px solid var(--lipscomb-gold);
+  display: flex;
+  justify-content: center;
+  padding: clamp(1rem, 4vw, 2.5rem);
+}
+
+.bison-art img {
+  height: auto;
+  width: min(100%, 520px);
+}
+
+.bison-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.bison-copy h1 {
+  color: var(--lipscomb-purple-deep);
+  font-size: clamp(3rem, 8vw, 6.25rem);
+}
+
+.bison-copy p {
+  color: #392f46;
+}
+
+.back-link {
+  width: fit-content;
+}
+
+@media (max-width: 760px) {
+  .home-link {
+    justify-content: flex-end;
+    padding-bottom: 4rem;
+  }
+
+  .bison-panel {
+    grid-template-columns: 1fr;
+  }
+}
