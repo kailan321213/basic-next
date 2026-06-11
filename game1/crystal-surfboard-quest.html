@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crystal Surfboard Quest</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f6fbff;
+      --muted: #9bb1bc;
+      --panel: rgba(9, 18, 29, 0.86);
+      --line: rgba(255, 255, 255, 0.18);
+      --teal: #34d4c7;
+      --gold: #ffc857;
+      --rose: #ff5a7a;
+      --grass: #7ed957;
+      --sky: #80d8ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #07111f;
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+    }
+
+    #gameShell {
+      width: min(100vw, 1180px);
+      height: min(100vh, 720px);
+      position: relative;
+      background: #07111f;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 22px 80px rgba(0, 0, 0, 0.42);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #10233a;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background:
+        linear-gradient(rgba(4, 12, 22, 0.1), rgba(4, 12, 22, 0.52)),
+        radial-gradient(circle at 28% 22%, rgba(52, 212, 199, 0.2), transparent 30%),
+        linear-gradient(155deg, #102b42 0%, #0b1428 48%, #24122b 100%);
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .menuGrid {
+      width: min(980px, 100%);
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
+      gap: 22px;
+      align-items: end;
+    }
+
+    .titleBlock h1 {
+      margin: 0 0 12px;
+      font-size: clamp(42px, 7vw, 84px);
+      line-height: 0.92;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    .titleBlock p,
+    .panel p {
+      color: #d7e8ee;
+      font-size: 16px;
+      line-height: 1.5;
+      margin: 0 0 14px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      backdrop-filter: blur(14px);
+    }
+
+    .buttonRow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #13283d;
+      color: var(--ink);
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 7px;
+      font-weight: 700;
+      letter-spacing: 0;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--teal);
+      color: #04212a;
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+
+    button:hover,
+    button:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, 0.8);
+      outline-offset: 2px;
+    }
+
+    .controlList {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0 0;
+      color: #d5e4ea;
+      font-size: 14px;
+    }
+
+    .controlList span {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    #hud {
+      position: absolute;
+      inset: 14px 14px auto;
+      display: none;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      pointer-events: none;
+      align-items: start;
+    }
+
+    #hud.active {
+      display: grid;
+    }
+
+    .hudPanel {
+      background: rgba(5, 15, 25, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 7px;
+      padding: 10px 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .meter {
+      width: 186px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .meter > i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--rose), var(--gold), var(--grass));
+    }
+
+    #message {
+      position: absolute;
+      left: 50%;
+      top: 88px;
+      transform: translateX(-50%);
+      min-width: min(540px, calc(100% - 40px));
+      text-align: center;
+      color: #061520;
+      background: rgba(255, 248, 216, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 800;
+      display: none;
+      pointer-events: none;
+    }
+
+    #scoreList {
+      display: grid;
+      gap: 8px;
+      margin: 16px 0;
+    }
+
+    .scoreRow {
+      display: grid;
+      grid-template-columns: 42px 80px 1fr 92px;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 7px;
+      font-weight: 700;
+    }
+
+    .scoreRow input {
+      width: 58px;
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(0, 0, 0, 0.28);
+      color: var(--ink);
+      text-transform: uppercase;
+      text-align: center;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    #initialsForm {
+      display: none;
+      gap: 10px;
+      align-items: center;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    #initialsForm.active {
+      display: flex;
+    }
+
+    #newInitials {
+      width: 72px;
+      height: 44px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(0, 0, 0, 0.28);
+      color: var(--ink);
+      text-align: center;
+      text-transform: uppercase;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 3px;
+    }
+
+    @media (max-width: 760px) {
+      #gameShell {
+        height: 100vh;
+        border: 0;
+      }
+
+      .menuGrid {
+        grid-template-columns: 1fr;
+        align-items: stretch;
+      }
+
+      .screen {
+        padding: 18px;
+        overflow-y: auto;
+        align-items: flex-start;
+      }
+
+      .scoreRow {
+        grid-template-columns: 32px 70px 1fr 76px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="gameShell" aria-label="Crystal Surfboard Quest game">
+    <canvas id="gameCanvas" width="1180" height="720"></canvas>
+    <section id="titleScreen" class="screen active">
+      <div class="menuGrid">
+        <div class="titleBlock">
+          <h1>Crystal Surfboard Quest</h1>
+          <p>
+            Maya "Rip" Rivers is a Nashville board shaper chasing a family legend:
+            a crystal surfboard hidden at Pensacola Pier. City-themed gangs have
+            blocked the route south, so she rides stormwater channels, city streets,
+            and coast-bound waves to reach the beach before sunset.
+          </p>
+          <div class="buttonRow">
+            <button class="primary" id="startButton">Start Game</button>
+            <button id="titleScoresButton">High Scores</button>
+          </div>
+        </div>
+        <aside class="panel">
+          <p><strong>Goal:</strong> defeat gangs, dodge road hazards, gather shells and repair kits, and claim the crystal surfboard treasure at Pensacola Pier.</p>
+          <div class="controlList">
+            <div><span>Move:</span> Arrow keys or WASD</div>
+            <div><span>Jump:</span> Space, W, or Up</div>
+            <div><span>Duck:</span> S or Down</div>
+            <div><span>Dash:</span> Shift or X</div>
+            <div><span>Surf Spray:</span> Enter, F, or Z</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="scoreScreen" class="screen">
+      <div class="panel" style="width:min(620px,100%)">
+        <h2 id="scoreTitle">High Scores</h2>
+        <p id="scoreSummary">Best routes to Pensacola Pier are saved permanently in this browser.</p>
+        <div id="scoreList" aria-live="polite"></div>
+        <form id="initialsForm">
+          <label for="newInitials">Initials</label>
+          <input id="newInitials" maxlength="3" minlength="1" autocomplete="off" value="MAY">
+          <button class="primary" type="submit">Save Score</button>
+        </form>
+        <div class="buttonRow">
+          <button id="playAgainButton">Play</button>
+          <button id="backButton">Title</button>
+          <button id="clearScoresButton">Clear Scores</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="hud">
+      <div class="hudPanel">
+        <div class="stats">
+          <span id="cityName">Nashville</span>
+          <span id="scoreText">Score 0</span>
+          <span id="comboText">Combo x1</span>
+          <span id="sprayText">Spray Ready</span>
+        </div>
+        <div class="meter" aria-label="Health"><i id="healthBar"></i></div>
+      </div>
+      <div class="hudPanel" id="objectiveText">Reach Pensacola Pier</div>
+    </div>
+    <div id="message"></div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const titleScreen = document.getElementById('titleScreen');
+    const scoreScreen = document.getElementById('scoreScreen');
+    const hud = document.getElementById('hud');
+    const message = document.getElementById('message');
+    const scoreList = document.getElementById('scoreList');
+    const scoreTitle = document.getElementById('scoreTitle');
+    const scoreSummary = document.getElementById('scoreSummary');
+    const initialsForm = document.getElementById('initialsForm');
+    const newInitials = document.getElementById('newInitials');
+    const cityName = document.getElementById('cityName');
+    const scoreText = document.getElementById('scoreText');
+    const comboText = document.getElementById('comboText');
+    const sprayText = document.getElementById('sprayText');
+    const healthBar = document.getElementById('healthBar');
+    const objectiveText = document.getElementById('objectiveText');
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const groundY = 564;
+    const routeLength = 6400;
+    const scoreKey = 'crystalSurfboardQuestScores';
+    const scoreEndpoint = '/api/high-scores';
+    let scoreCache = [];
+    const keys = new Set();
+    let state = 'title';
+    let cameraX = 0;
+    let lastTime = 0;
+    let pendingScore = null;
+    let messageTimer = 0;
+
+    const cities = [
+      { name: 'Nashville, TN', start: 0, color: '#ffca3a', sky: '#3d2b7a', horizon: '#f45d72', band: '#25193c', gang: 'Neon Riffs' },
+      { name: 'Huntsville, AL', start: 1600, color: '#b5f44a', sky: '#132f4f', horizon: '#5ec8e5', band: '#1e3529', gang: 'Rocket Rowdies' },
+      { name: 'Birmingham, AL', start: 3200, color: '#ff8759', sky: '#402536', horizon: '#d1543f', band: '#35251f', gang: 'Iron Block Crew' },
+      { name: 'Downtown Pensacola, FL', start: 4800, color: '#34d4c7', sky: '#4aaee8', horizon: '#f7c978', band: '#15404d', gang: 'Pier Breakers' }
+    ];
+
+    const player = {
+      x: 96,
+      y: groundY - 74,
+      w: 40,
+      h: 74,
+      vx: 0,
+      vy: 0,
+      health: 100,
+      score: 0,
+      combo: 1,
+      onGround: false,
+      ducking: false,
+      dashTime: 0,
+      dashCooldown: 0,
+      sprayCooldown: 0,
+      invincible: 0,
+      distanceScore: 0
+    };
+
+    let obstacles = [];
+    let enemies = [];
+    let pickups = [];
+    let sprays = [];
+    let treasure = null;
+
+    function showScreen(next) {
+      state = next;
+      titleScreen.classList.toggle('active', next === 'title');
+      scoreScreen.classList.toggle('active', next === 'scores');
+      hud.classList.toggle('active', next === 'playing');
+      if (next !== 'playing') {
+        renderMenuBackdrop();
+      }
+    }
+
+    function messageFor(text, seconds = 2.4) {
+      message.textContent = text;
+      message.style.display = 'block';
+      messageTimer = seconds;
+    }
+
+    function fallbackScores() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(scoreKey) || '[]');
+        return Array.isArray(saved) ? saved : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function makeScoreId() {
+      return (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function')
+        ? globalThis.crypto.randomUUID()
+        : `score_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+    }
+
+    function cleanInitials(value) {
+      return (value || 'AAA').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'AAA';
+    }
+
+    function normalizeScore(entry) {
+      return {
+        id: entry && entry.id ? String(entry.id) : makeScoreId(),
+        initials: cleanInitials(entry && entry.initials),
+        score: Math.max(0, Math.round(Number(entry && entry.score) || 0)),
+        result: entry && entry.result ? String(entry.result) : 'Route Run',
+        date: entry && entry.date ? String(entry.date) : new Date().toISOString()
+      };
+    }
+
+    function normalizeScores(scores) {
+      return (Array.isArray(scores) ? scores : [])
+        .map(normalizeScore)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 8);
+    }
+
+    function saveLocalScores(scores) {
+      localStorage.setItem(scoreKey, JSON.stringify(scores.slice(0, 8)));
+    }
+
+    async function syncScores(scores) {
+      try {
+        await fetch(scoreEndpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ scores: scores.slice(0, 8) })
+        });
+      } catch {
+        // Keep the browser copy if the Neon sync is temporarily unavailable.
+      }
+    }
+
+    async function loadScores() {
+      try {
+        const response = await fetch(scoreEndpoint, {
+          headers: {
+            Accept: 'application/json'
+          }
+        });
+        if (!response.ok) throw new Error('Unable to load scores');
+        const data = await response.json();
+        scoreCache = normalizeScores(data && data.scores);
+        saveLocalScores(scoreCache);
+        return scoreCache;
+      } catch {
+        scoreCache = normalizeScores(fallbackScores());
+        return scoreCache;
+      }
+    }
+
+    function getScores() {
+      return scoreCache.slice();
+    }
+
+    function saveScores(scores) {
+      scoreCache = normalizeScores(scores);
+      saveLocalScores(scoreCache);
+      void syncScores(scoreCache);
+    }
+
+    function formatScore(value) {
+      return String(Math.max(0, Math.round(value))).padStart(5, '0');
+    }
+
+    function renderScores() {
+      const scores = getScores().sort((a, b) => b.score - a.score).slice(0, 8);
+      scoreList.innerHTML = '';
+      if (!scores.length) {
+        const empty = document.createElement('p');
+        empty.textContent = 'No saved runs yet. Maya has a board waxed and ready.';
+        scoreList.appendChild(empty);
+        return;
+      }
+      scores.forEach((entry, index) => {
+        const row = document.createElement('div');
+        row.className = 'scoreRow';
+        const input = document.createElement('input');
+        input.maxLength = 3;
+        input.value = (entry.initials || 'AAA').slice(0, 3).toUpperCase();
+        input.addEventListener('input', () => {
+          const current = getScores().sort((a, b) => b.score - a.score).slice(0, 8);
+          const target = current[index];
+          if (!target) return;
+          target.initials = cleanInitials(input.value);
+          saveScores(current);
+        });
+        row.append(String(index + 1).padStart(2, '0'));
+        row.append(input);
+        row.append(document.createTextNode(entry.result || 'Route Run'));
+        row.append(document.createTextNode(formatScore(entry.score)));
+        scoreList.appendChild(row);
+      });
+    }
+
+    async function openScores(options = {}) {
+      pendingScore = options.pendingScore || null;
+      scoreTitle.textContent = options.title || 'High Scores';
+      scoreSummary.textContent = options.summary || 'Best routes to Pensacola Pier are saved permanently in this browser.';
+      initialsForm.classList.toggle('active', Boolean(pendingScore));
+      newInitials.value = 'MAY';
+      await loadScores();
+      renderScores();
+      showScreen('scores');
+    }
+
+    function addScore(initials, score, result) {
+      const scores = getScores();
+      scores.push({
+        id: makeScoreId(),
+        initials: cleanInitials(initials),
+        score: Math.max(0, Math.round(score)),
+        result,
+        date: new Date().toISOString()
+      });
+      saveScores(scores);
+    }
+
+    function resetGame() {
+      Object.assign(player, {
+        x: 96,
+        y: groundY - 74,
+        w: 40,
+        h: 74,
+        vx: 0,
+        vy: 0,
+        health: 100,
+        score: 0,
+        combo: 1,
+        onGround: false,
+        ducking: false,
+        dashTime: 0,
+        dashCooldown: 0,
+        sprayCooldown: 0,
+        invincible: 0,
+        distanceScore: 0
+      });
+      cameraX = 0;
+      sprays = [];
+      obstacles = [
+        block(420, 42, 46, 'traffic cone'),
+        block(790, 72, 34, 'speaker stack'),
+        lowBeam(1120, 'low neon sign'),
+        block(1430, 58, 56, 'tour bus barricade'),
+        block(1830, 50, 44, 'rocket crate'),
+        lowBeam(2150, 'lab gate'),
+        block(2470, 76, 38, 'moon rover tire'),
+        block(3030, 52, 66, 'fuel barrel'),
+        block(3480, 82, 44, 'steel beam'),
+        block(3840, 48, 78, 'iron furnace'),
+        lowBeam(4160, 'rail bridge'),
+        block(4550, 70, 52, 'pothole barrier'),
+        block(5020, 44, 66, 'food truck sign'),
+        lowBeam(5360, 'balcony banner'),
+        block(5660, 82, 40, 'pier crate'),
+        block(6020, 58, 74, 'storm drain')
+      ];
+      enemies = [
+        enemy(620, 'Neon Riffs', '#ff5a7a'),
+        enemy(1280, 'Neon Riffs', '#ff5a7a'),
+        enemy(1980, 'Rocket Rowdies', '#c3f73a'),
+        enemy(2700, 'Rocket Rowdies', '#c3f73a'),
+        enemy(3600, 'Iron Block Crew', '#ff9d4d'),
+        enemy(4380, 'Iron Block Crew', '#ff9d4d'),
+        enemy(5200, 'Pier Breakers', '#34d4c7'),
+        enemy(5860, 'Pier Breakers', '#34d4c7')
+      ];
+      pickups = [
+        pickup(350, 'shell'), pickup(930, 'repair'), pickup(1500, 'shell'),
+        pickup(1760, 'shell'), pickup(2300, 'repair'), pickup(2920, 'shell'),
+        pickup(3350, 'shell'), pickup(4040, 'repair'), pickup(4660, 'shell'),
+        pickup(5120, 'repair'), pickup(5520, 'shell'), pickup(6120, 'shell')
+      ];
+      treasure = { x: routeLength - 180, y: groundY - 94, w: 76, h: 88, taken: false };
+      messageFor('Stage 1: Nashville. Break through the Neon Riffs.', 2.5);
+      showScreen('playing');
+    }
+
+    function block(x, w, h, label) {
+      return { x, y: groundY - h, w, h, label, type: 'block', hit: false };
+    }
+
+    function lowBeam(x, label) {
+      return { x, y: groundY - 88, w: 116, h: 24, label, type: 'beam', hit: false };
+    }
+
+    function enemy(x, label, color) {
+      return { x, y: groundY - 62, w: 42, h: 62, label, color, dir: -1, speed: 42, health: 2, hit: false };
+    }
+
+    function pickup(x, type) {
+      return { x, y: groundY - (type === 'repair' ? 118 : 92), w: 30, h: 30, type, taken: false, bob: Math.random() * 10 };
+    }
+
+    function currentCity() {
+      return cities.reduce((found, city) => player.x >= city.start ? city : found, cities[0]);
+    }
+
+    function rectsTouch(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function damage(amount, reason) {
+      if (player.invincible > 0) return;
+      player.health = Math.max(0, player.health - amount);
+      player.score = Math.max(0, player.score - amount * 6);
+      player.combo = 1;
+      player.invincible = 1.1;
+      messageFor(reason, 1.4);
+      if (player.health <= 0) {
+        endGame(false, 'Maya wiped out before reaching Pensacola Pier.');
+      }
+    }
+
+    function reward(points, reason) {
+      player.score += Math.round(points * player.combo);
+      player.combo = Math.min(5, player.combo + 0.25);
+      if (reason) messageFor(reason, 1.2);
+    }
+
+    function fireSpray() {
+      if (player.sprayCooldown > 0) return;
+      sprays.push({
+        x: player.x + player.w,
+        y: player.y + (player.ducking ? 24 : 32),
+        w: 28,
+        h: 12,
+        vx: 560,
+        life: 0.75
+      });
+      player.sprayCooldown = 0.65;
+    }
+
+    function update(dt) {
+      if (state !== 'playing') return;
+      const left = keys.has('arrowleft') || keys.has('a');
+      const right = keys.has('arrowright') || keys.has('d');
+      const jump = keys.has(' ') || keys.has('arrowup') || keys.has('w');
+      const duck = keys.has('arrowdown') || keys.has('s');
+      const dash = keys.has('shift') || keys.has('x');
+      const spray = keys.has('enter') || keys.has('f') || keys.has('z');
+
+      player.ducking = duck && player.onGround;
+      player.h = player.ducking ? 44 : 74;
+      if (player.ducking) player.y = groundY - player.h;
+
+      const accel = player.onGround ? 1200 : 650;
+      const maxSpeed = player.dashTime > 0 ? 430 : 280;
+      if (left) player.vx -= accel * dt;
+      if (right) player.vx += accel * dt;
+      if (!left && !right) player.vx *= Math.pow(0.015, dt);
+      player.vx = Math.max(-180, Math.min(maxSpeed, player.vx));
+
+      if (jump && player.onGround && !player.ducking) {
+        player.vy = -620;
+        player.onGround = false;
+      }
+
+      if (dash && player.dashCooldown <= 0 && !player.ducking) {
+        player.dashTime = 0.22;
+        player.dashCooldown = 1.25;
+        player.vx = 450;
+      }
+
+      if (spray) fireSpray();
+
+      player.vy += 1500 * dt;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+
+      if (player.y + player.h >= groundY) {
+        player.y = groundY - player.h;
+        player.vy = 0;
+        player.onGround = true;
+      }
+      player.x = Math.max(30, Math.min(routeLength - 90, player.x));
+
+      player.dashTime = Math.max(0, player.dashTime - dt);
+      player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+      player.sprayCooldown = Math.max(0, player.sprayCooldown - dt);
+      player.invincible = Math.max(0, player.invincible - dt);
+
+      const nextDistanceScore = Math.floor(player.x / 80) * 5;
+      if (nextDistanceScore > player.distanceScore) {
+        player.score += nextDistanceScore - player.distanceScore;
+        player.distanceScore = nextDistanceScore;
+      }
+
+      sprays.forEach(s => {
+        s.x += s.vx * dt;
+        s.life -= dt;
+      });
+      sprays = sprays.filter(s => s.life > 0);
+
+      enemies.forEach(e => {
+        if (e.health <= 0) return;
+        const targetDir = player.x < e.x ? -1 : 1;
+        e.x += targetDir * e.speed * dt;
+        e.x = Math.max(e.x - 70, Math.min(e.x + 70, e.x));
+        sprays.forEach(s => {
+          if (rectsTouch(s, e)) {
+            s.life = 0;
+            e.health -= 1;
+            if (e.health <= 0) {
+              reward(220, e.label + ' defeated.');
+            }
+          }
+        });
+        if (rectsTouch(player, e)) {
+          if (player.dashTime > 0 || player.vy > 380) {
+            e.health = 0;
+            reward(260, e.label + ' wiped out.');
+            player.vy = -320;
+          } else {
+            damage(16, 'Caught by the ' + e.label + '.');
+          }
+        }
+      });
+
+      obstacles.forEach(o => {
+        if (rectsTouch(player, o)) {
+          const avoidedBeam = o.type === 'beam' && player.ducking;
+          if (avoidedBeam) {
+            if (!o.hit) reward(90, 'Clean duck under ' + o.label + '.');
+            o.hit = true;
+            return;
+          }
+          damage(o.type === 'beam' ? 14 : 12, 'Collision: ' + o.label + '.');
+          if (player.x < o.x) player.x -= 28;
+          player.vx *= -0.25;
+        } else if (!o.hit && player.x > o.x + o.w + 12) {
+          o.hit = true;
+          reward(70, 'Obstacle cleared.');
+        }
+      });
+
+      pickups.forEach(p => {
+        p.bob += dt * 7;
+        if (!p.taken && rectsTouch(player, p)) {
+          p.taken = true;
+          if (p.type === 'repair') {
+            player.health = Math.min(100, player.health + 18);
+            reward(120, 'Repair kit collected. Health restored.');
+          } else {
+            reward(150, 'Crystal shell collected.');
+          }
+        }
+      });
+
+      if (treasure && !treasure.taken && rectsTouch(player, treasure)) {
+        treasure.taken = true;
+        reward(1200, 'Crystal surfboard treasure claimed.');
+        endGame(true, 'Maya reached Pensacola Pier and claimed the legendary prize.');
+      }
+
+      const city = currentCity();
+      cityName.textContent = city.name;
+      scoreText.textContent = 'Score ' + formatScore(player.score);
+      comboText.textContent = 'Combo x' + player.combo.toFixed(1);
+      sprayText.textContent = player.sprayCooldown <= 0 ? 'Spray Ready' : 'Spray ' + player.sprayCooldown.toFixed(1) + 's';
+      healthBar.style.width = player.health + '%';
+      objectiveText.textContent = player.x < 4800 ? 'Travel south: ' + city.gang + ' territory' : 'Final push: reach Pensacola Pier';
+
+      cameraX = Math.max(0, Math.min(routeLength - W, player.x - W * 0.36));
+      if (messageTimer > 0) {
+        messageTimer -= dt;
+        if (messageTimer <= 0) message.style.display = 'none';
+      }
+    }
+
+    function endGame(won, text) {
+      state = 'ending';
+      setTimeout(() => {
+        openScores({
+          title: won ? 'Treasure Claimed' : 'Route Ended',
+          summary: text + ' Final score: ' + formatScore(player.score),
+          pendingScore: { score: player.score, result: won ? 'Crystal Board' : 'Route Run' }
+        });
+      }, 500);
+    }
+
+    function drawRoundedRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function renderMenuBackdrop() {
+      ctx.clearRect(0, 0, W, H);
+      drawWorld(0.016);
+      drawTreasure(W - 230, groundY - 94, true);
+      drawPlayer(160, groundY - 74, false);
+    }
+
+    function segmentWidth(index) {
+      return (cities[index + 1]?.start || routeLength) - cities[index].start;
+    }
+
+    function drawWindowGrid(x, y, w, h, rows, cols, color) {
+      ctx.fillStyle = color;
+      const gapX = w / (cols + 1);
+      const gapY = h / (rows + 1);
+      for (let row = 1; row <= rows; row++) {
+        for (let col = 1; col <= cols; col++) {
+          ctx.fillRect(x + col * gapX - 5, y + row * gapY - 5, 10, 10);
+        }
+      }
+    }
+
+    function px(value) {
+      return Math.round(value / 4) * 4;
+    }
+
+    function pixelRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(px(x), px(y), px(w), px(h));
+    }
+
+    function drawPixelCloud(x, y, scale = 1) {
+      const s = 8 * scale;
+      pixelRect(x, y + s, s * 6, s * 2, 'rgba(255, 255, 226, 0.82)');
+      pixelRect(x + s, y, s * 4, s, 'rgba(255, 255, 226, 0.82)');
+      pixelRect(x + s * 5, y + s * 2, s * 2, s, 'rgba(255, 255, 226, 0.72)');
+      pixelRect(x - s, y + s * 2, s, s, 'rgba(255, 255, 226, 0.62)');
+    }
+
+    function drawPixelBrickBuilding(x, y, w, h, body, trim, windowColor, signText = '') {
+      pixelRect(x, y, w, h, body);
+      pixelRect(x, y, w, 12, trim);
+      pixelRect(x, y + h - 28, w, 28, '#152335');
+      pixelRect(x + 8, y + h - 22, w - 16, 6, trim);
+
+      for (let by = y + 22; by < y + h - 36; by += 18) {
+        for (let bx = x + ((by / 18) % 2 ? 8 : 0); bx < x + w; bx += 36) {
+          pixelRect(bx, by, 24, 4, 'rgba(255,255,255,0.13)');
+        }
+      }
+
+      for (let wy = y + 34; wy < y + h - 46; wy += 38) {
+        for (let wx = x + 18; wx < x + w - 18; wx += 34) {
+          pixelRect(wx, wy, 16, 20, '#0c263e');
+          pixelRect(wx + 3, wy + 3, 10, 7, windowColor);
+          pixelRect(wx + 3, wy + 13, 10, 4, 'rgba(255,255,255,0.2)');
+        }
+      }
+
+      if (signText) {
+        pixelRect(x + 10, y + 14, w - 20, 26, '#21133a');
+        pixelRect(x + 14, y + 18, w - 28, 18, trim);
+        ctx.fillStyle = '#fff4a8';
+        ctx.font = '900 13px monospace';
+        ctx.fillText(signText, x + 20, y + 33);
+      }
+    }
+
+    function drawPixelMusicNote(x, y, color) {
+      pixelRect(x, y, 8, 32, color);
+      pixelRect(x + 8, y, 16, 8, color);
+      pixelRect(x - 12, y + 24, 20, 16, color);
+    }
+
+    function drawPixelPalm(x, y, scale = 1) {
+      const s = 6 * scale;
+      pixelRect(x, y, s * 3, s * 18, '#7a4224');
+      pixelRect(x - s, y + s * 5, s * 5, s * 2, '#9a6130');
+      pixelRect(x - s * 8, y - s * 2, s * 9, s * 3, '#6a9d34');
+      pixelRect(x + s * 2, y - s * 3, s * 9, s * 3, '#7bbf45');
+      pixelRect(x - s * 5, y - s * 6, s * 8, s * 3, '#8bd252');
+      pixelRect(x + s, y - s * 7, s * 7, s * 3, '#5e8f2f');
+    }
+
+    function drawPixelOcean(start, width) {
+      pixelRect(start, groundY - 42, width, 88, '#70e6de');
+      pixelRect(start, groundY + 18, width, 76, '#1f9ec0');
+      for (let x = start; x < start + width; x += 72) {
+        pixelRect(x, groundY - 12 + ((x / 72) % 2) * 8, 46, 8, '#effff7');
+        pixelRect(x + 18, groundY + 28, 70, 6, '#b9fff0');
+        pixelRect(x + 8, groundY + 58, 34, 6, '#0f6f8d');
+      }
+    }
+
+    function drawNashvilleScene(start, width) {
+      pixelRect(start, groundY - 168, width, 36, '#6d4a9f');
+      const signs = ['BROADWAY', 'LIVE', 'VINYL', 'STAGE', 'NEON', 'RIFFS', 'MUSIC'];
+      const bodies = ['#70354b', '#384c7c', '#9a4a32', '#3f5e83'];
+      for (let i = 0; i < 8; i++) {
+        const x = start + 44 + i * 190;
+        const h = 124 + (i % 4) * 24;
+        drawPixelBrickBuilding(x, groundY - h - 42, 148, h, bodies[i % bodies.length], i % 2 ? '#ffca3a' : '#ff5a9f', '#72f1ff', signs[i % signs.length]);
+      }
+
+      drawPixelMusicNote(start + 520, groundY - 330, '#ffca3a');
+      drawPixelMusicNote(start + 690, groundY - 292, '#48e0ff');
+      drawPixelMusicNote(start + 930, groundY - 340, '#ff5a9f');
+      pixelRect(start + 250, groundY - 300, 32, 156, '#311f3d');
+      pixelRect(start + 238, groundY - 314, 56, 36, '#ff8c32');
+      pixelRect(start + 254, groundY - 278, 24, 96, '#f7f0d6');
+      pixelRect(start + 248, groundY - 248, 36, 12, '#201326');
+    }
+
+    function drawHuntsvilleScene(start, width) {
+      const bodies = ['#6c735f', '#456a78', '#85573f', '#5c4f7d'];
+      for (let i = 0; i < 7; i++) {
+        const x = start + 48 + i * 210;
+        const h = 118 + (i % 3) * 34;
+        drawPixelBrickBuilding(x, groundY - h - 42, 160, h, bodies[i % bodies.length], '#b5f44a', '#d2fbff', i % 2 ? 'LAB' : 'BRICK');
+      }
+      const rocketX = start + 520;
+      pixelRect(rocketX + 24, groundY - 372, 32, 56, '#eff7ff');
+      pixelRect(rocketX + 16, groundY - 316, 48, 168, '#eff7ff');
+      pixelRect(rocketX + 16, groundY - 248, 48, 24, '#d9384f');
+      pixelRect(rocketX + 28, groundY - 292, 24, 24, '#1b5f96');
+      pixelRect(rocketX, groundY - 172, 16, 44, '#d9384f');
+      pixelRect(rocketX + 64, groundY - 172, 16, 44, '#d9384f');
+      pixelRect(rocketX + 28, groundY - 128, 24, 44, '#ffca3a');
+      for (let x = start + 90; x < start + width; x += 210) pixelRect(x, groundY - 238, 96, 8, 'rgba(198, 244, 255, 0.42)');
+    }
+
+    function drawBirminghamScene(start, width) {
+      const bodies = ['#7a3329', '#57332e', '#8a4e2f', '#46384a'];
+      for (let i = 0; i < 7; i++) {
+        const x = start + 52 + i * 214;
+        const h = 128 + (i % 4) * 28;
+        drawPixelBrickBuilding(x, groundY - h - 40, 160, h, bodies[i % bodies.length], '#ff8759', '#ffd48a', i % 2 ? 'IRON' : 'STEEL');
+        pixelRect(x + 34, groundY - h - 96, 32, 56, '#35251f');
+        pixelRect(x + 104, groundY - h - 116, 28, 76, '#3b2a28');
+        pixelRect(x + 30, groundY - h - 112, 42, 12, 'rgba(112,112,112,0.5)');
+      }
+      for (let x = start; x < start + width; x += 80) {
+        pixelRect(x, groundY - 138, 52, 8, '#9e7d63');
+        pixelRect(x + 32, groundY - 170, 52, 8, '#9e7d63');
+        pixelRect(x + 34, groundY - 170, 8, 40, '#9e7d63');
+      }
+    }
+
+    function drawPensacolaScene(start, width) {
+      drawPixelOcean(start, width);
+      pixelRect(start, groundY - 68, width, 34, '#f8dc94');
+      const bodies = ['#f0efe4', '#d96c3a', '#f5c36e', '#b7dce7'];
+      for (let i = 0; i < 6; i++) {
+        const x = start + 62 + i * 205;
+        const h = 104 + (i % 3) * 34;
+        drawPixelBrickBuilding(x, groundY - h - 78, 146, h, bodies[i % bodies.length], '#3bb6c6', '#24698f', i % 2 ? 'SURF' : 'PIER');
+        if (i % 2 === 0) drawPixelPalm(x + 126, groundY - h - 104, 0.9);
+      }
+      const pierX = start + width - 450;
+      pixelRect(pierX, groundY - 58, 360, 12, '#8a5b35');
+      pixelRect(pierX + 8, groundY - 70, 344, 8, '#b9864c');
+      for (let x = pierX + 20; x < pierX + 350; x += 48) pixelRect(x, groundY - 58, 12, 92, '#8a5b35');
+      ctx.fillStyle = '#f6fbff';
+      ctx.font = '900 22px monospace';
+      ctx.fillText('PENSACOLA PIER', pierX + 80, groundY - 78);
+    }
+
+    function drawWorld(dt) {
+      const city = currentCity();
+      const gradient = ctx.createLinearGradient(0, 0, 0, H);
+      gradient.addColorStop(0, city.sky);
+      gradient.addColorStop(0.42, city.horizon);
+      gradient.addColorStop(1, '#06111e');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      ctx.translate(-cameraX * 0.18, 0);
+      pixelRect(900, 48, 88, 88, 'rgba(255, 246, 184, 0.9)');
+      for (let x = -120; x < routeLength * 0.25; x += 240) {
+        drawPixelCloud(x, 126 + Math.sin((x + performance.now() * 0.01) * 0.02) * 10, 1.2);
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      for (let y = 70; y < 190; y += 12) {
+        for (let x = -40; x < W + 120; x += 12) {
+          if ((x + y) % 36 === 0) ctx.fillRect(x + cameraX * 0.18, y, 4, 4);
+        }
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(-cameraX, 0);
+      cities.forEach((c, index) => {
+        const next = cities[index + 1]?.start || routeLength;
+        const width = segmentWidth(index);
+        ctx.fillStyle = c.band;
+        ctx.fillRect(c.start, groundY, next - c.start, H - groundY);
+        if (index === 0) drawNashvilleScene(c.start, width);
+        if (index === 1) drawHuntsvilleScene(c.start, width);
+        if (index === 2) drawBirminghamScene(c.start, width);
+        if (index === 3) drawPensacolaScene(c.start, width);
+        ctx.fillStyle = c.color;
+        ctx.globalAlpha = 0.22;
+        ctx.fillRect(c.start, groundY - 12, next - c.start, 12);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#f6fbff';
+        ctx.font = '700 28px Arial';
+        ctx.fillText(c.name, c.start + 36, 132);
+        ctx.font = '700 15px Arial';
+        ctx.fillText(c.gang + ' territory', c.start + 40, 158);
+      });
+
+      ctx.fillStyle = '#1f6f8b';
+      ctx.fillRect(0, groundY + 18, routeLength, 52);
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = 3;
+      for (let x = 0; x < routeLength; x += 90) {
+        ctx.beginPath();
+        ctx.moveTo(x, groundY + 42 + Math.sin((x + performance.now() * 0.05) * 0.04) * 4);
+        ctx.lineTo(x + 48, groundY + 42);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawPlayer(x, y, ghost) {
+      ctx.save();
+      if (ghost) ctx.globalAlpha = 0.45;
+      if (player.invincible > 0 && Math.floor(performance.now() / 80) % 2 === 0) ctx.globalAlpha = 0.45;
+      const crouch = player.ducking ? 16 : 0;
+      const runBob = Math.round(Math.sin(performance.now() * 0.018) * (Math.abs(player.vx) > 40 ? 4 : 0));
+      const sx = px(x);
+      const sy = px(y + runBob);
+      const bodyY = sy + 22 + crouch;
+      const skin = '#f09b63';
+      const skinLight = '#ffc083';
+      const hair = '#5b2b1d';
+      const hairHi = '#c36b28';
+      const suit = '#10243d';
+      const suitHi = '#1bb9d0';
+      const shorts = '#e56b2f';
+      const board = '#fff3a8';
+      const outline = '#152035';
+
+      pixelRect(sx - 22, sy + player.h - 8, 92, 8, outline);
+      pixelRect(sx - 18, sy + player.h - 16, 84, 12, board);
+      pixelRect(sx + 2, sy + player.h - 18, 40, 4, '#ffcf2f');
+      pixelRect(sx + 46, sy + player.h - 16, 18, 4, '#e83f45');
+      pixelRect(sx - 10, sy + player.h - 4, 22, 4, '#5edbe5');
+
+      pixelRect(sx + 10, bodyY + 30, 12, 24 - crouch * 0.5, skin);
+      pixelRect(sx + 28, bodyY + 30, 12, 28 - crouch * 0.5, skin);
+      pixelRect(sx + 2, sy + player.h - 18, 22, 8, outline);
+      pixelRect(sx + 30, sy + player.h - 14, 22, 8, outline);
+      pixelRect(sx + 8, bodyY + 26, 16, 16, shorts);
+      pixelRect(sx + 26, bodyY + 26, 18, 16, '#f28c38');
+
+      pixelRect(sx + 8, bodyY, 34, player.ducking ? 24 : 38, suit);
+      pixelRect(sx + 12, bodyY + 6, 24, 6, '#1a385a');
+      pixelRect(sx + 18, bodyY + 16, 18, 4, suitHi);
+      pixelRect(sx + 36, bodyY + 2, 8, 24, '#071423');
+
+      pixelRect(sx - 8, bodyY + 8, 18, 8, skin);
+      pixelRect(sx - 20, bodyY + 10, 14, 8, skinLight);
+      pixelRect(sx + 40, bodyY + 8, 18, 10, skin);
+      pixelRect(sx + 54, bodyY + 14, 10, 14, skinLight);
+      pixelRect(sx - 24, bodyY + 8, 6, 10, outline);
+      pixelRect(sx + 62, bodyY + 18, 6, 10, outline);
+
+      pixelRect(sx + 8, sy + 2 + crouch * 0.5, 34, 28, skin);
+      pixelRect(sx + 12, sy - 2 + crouch * 0.5, 30, 10, hairHi);
+      pixelRect(sx + 4, sy + 2 + crouch * 0.5, 40, 12, hair);
+      pixelRect(sx + 0, sy + 10 + crouch * 0.5, 14, 12, hair);
+      pixelRect(sx + 36, sy + 8 + crouch * 0.5, 10, 10, hair);
+      pixelRect(sx + 20, sy + 12 + crouch * 0.5, 4, 8, '#101019');
+      pixelRect(sx + 34, sy + 12 + crouch * 0.5, 4, 8, '#101019');
+      pixelRect(sx + 26, sy + 22 + crouch * 0.5, 14, 4, '#9d2e2e');
+      pixelRect(sx + 10, sy + 18 + crouch * 0.5, 6, 6, skinLight);
+      ctx.restore();
+    }
+
+    function drawEnemy(e) {
+      if (e.health <= 0) return;
+      const x = e.x - cameraX;
+      ctx.fillStyle = e.color;
+      drawRoundedRect(x, e.y, e.w, e.h, 7);
+      ctx.fillStyle = '#07111f';
+      ctx.fillRect(x + 9, e.y + 16, 7, 7);
+      ctx.fillRect(x + 27, e.y + 16, 7, 7);
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.font = '700 10px Arial';
+      ctx.fillText(e.label.split(' ')[0], x - 8, e.y - 8);
+    }
+
+    function drawObstacle(o) {
+      const x = o.x - cameraX;
+      ctx.fillStyle = o.type === 'beam' ? '#ffc857' : '#ff5a7a';
+      drawRoundedRect(x, o.y, o.w, o.h, 5);
+      ctx.fillStyle = 'rgba(5, 15, 25, 0.55)';
+      ctx.fillRect(x + 8, o.y + 8, Math.max(8, o.w - 16), 8);
+    }
+
+    function drawPickup(p) {
+      if (p.taken) return;
+      const y = p.y + Math.sin(p.bob) * 5;
+      const x = p.x - cameraX;
+      ctx.fillStyle = p.type === 'repair' ? '#7ed957' : '#f6fbff';
+      ctx.beginPath();
+      ctx.arc(x + 15, y + 15, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = p.type === 'repair' ? '#10233a' : '#34d4c7';
+      if (p.type === 'repair') {
+        ctx.fillRect(x + 12, y + 6, 6, 18);
+        ctx.fillRect(x + 6, y + 12, 18, 6);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x + 15, y + 5);
+        ctx.lineTo(x + 26, y + 15);
+        ctx.lineTo(x + 15, y + 27);
+        ctx.lineTo(x + 4, y + 15);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    function drawTreasure(x, y, fixed = false) {
+      const tx = fixed ? x : x - cameraX;
+      ctx.fillStyle = '#f6fbff';
+      ctx.beginPath();
+      ctx.ellipse(tx + 38, y + 76, 44, 10, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#34d4c7';
+      ctx.beginPath();
+      ctx.moveTo(tx + 40, y);
+      ctx.lineTo(tx + 72, y + 72);
+      ctx.lineTo(tx + 4, y + 72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    function render(dt) {
+      if (state !== 'playing' && state !== 'ending') return;
+      drawWorld(dt);
+
+      ctx.save();
+      ctx.translate(-cameraX, 0);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      for (let x = 0; x < routeLength; x += 130) {
+        ctx.fillRect(x, groundY - 1, 70, 3);
+      }
+      ctx.restore();
+
+      obstacles.forEach(drawObstacle);
+      pickups.forEach(drawPickup);
+      enemies.forEach(drawEnemy);
+      sprays.forEach(s => {
+        ctx.fillStyle = '#dffbff';
+        ctx.beginPath();
+        ctx.ellipse(s.x - cameraX + 14, s.y + 6, 18, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      if (treasure && !treasure.taken) drawTreasure(treasure.x, treasure.y);
+      drawPlayer(player.x - cameraX, player.y, false);
+    }
+
+    function loop(time) {
+      const dt = Math.min(0.033, (time - lastTime) / 1000 || 0.016);
+      lastTime = time;
+      update(dt);
+      render(dt);
+      requestAnimationFrame(loop);
+    }
+
+    document.addEventListener('keydown', event => {
+      const key = event.key.toLowerCase();
+      if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'shift'].includes(key)) {
+        event.preventDefault();
+      }
+      keys.add(key);
+    });
+
+    document.addEventListener('keyup', event => {
+      keys.delete(event.key.toLowerCase());
+    });
+
+    document.getElementById('startButton').addEventListener('click', resetGame);
+    document.getElementById('playAgainButton').addEventListener('click', resetGame);
+    document.getElementById('titleScoresButton').addEventListener('click', () => openScores());
+    document.getElementById('backButton').addEventListener('click', () => showScreen('title'));
+    document.getElementById('clearScoresButton').addEventListener('click', () => {
+      saveScores([]);
+      renderScores();
+    });
+
+    initialsForm.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!pendingScore) return;
+      addScore(newInitials.value, pendingScore.score, pendingScore.result);
+      pendingScore = null;
+      initialsForm.classList.remove('active');
+      scoreTitle.textContent = 'High Scores';
+      scoreSummary.textContent = 'Saved permanently in this browser. Initials are editable below.';
+      renderScores();
+    });
+
+    renderMenuBackdrop();
+    void loadScores();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
