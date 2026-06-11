@@ -1,8 +1,8 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Lipscomb Bison Demo",
-  description: "A simple Lipscomb-inspired Next.js demo."
+  title: "Basic Next",
+  description: "A Lipscomb-inspired landing page with email login and Neon storage."
 };
 
 export default function RootLayout({ children }) {
